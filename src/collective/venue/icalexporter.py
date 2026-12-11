@@ -72,6 +72,11 @@ class VenueICalendarEventComponent(ICalendarEventComponent):
         if IGeolocatable is None or not IGeolocatable.providedBy(item):
             return super().geo
 
-        geo = IGeolocatable(item, None)
-        ret = (geo.geolocation.latitude, geo.geolocation.longitude)
-        return {"value": ret}
+        geolocation = getattr(IGeolocatable(item, None), "geolocation", None)
+        latitude = getattr(geolocation, "latitude", None)
+        longitude = getattr(geolocation, "longitude", None)
+        if latitude is None or longitude is None:
+            # A venue without coordinates: icalendar only takes two floats.
+            return super().geo
+
+        return {"value": (latitude, longitude)}
