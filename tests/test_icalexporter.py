@@ -84,6 +84,32 @@ class TestGeoWithGeolocationbehavior:
         resolve_to(monkeypatch, venue)
         assert make_component(StubEvent("a-venue-uid")).geo == {"value": (47.27, 11.39)}
 
+    def test_with_venue_at_zero_coordinates(self, monkeypatch):
+        """Zero is a coordinate, not a missing one."""
+        venue = StubVenue(SimpleNamespace(latitude=0.0, longitude=0.0))
+        alsoProvides(venue, IStubGeolocatable)
+        resolve_to(monkeypatch, venue)
+        assert make_component(StubEvent("a-venue-uid")).geo == {"value": (0.0, 0.0)}
+
+    @pytest.mark.parametrize(
+        "geolocation",
+        [
+            None,
+            SimpleNamespace(latitude=None, longitude=None),
+            SimpleNamespace(latitude=None, longitude=11.39),
+            SimpleNamespace(latitude=47.27, longitude=None),
+        ],
+        ids=["no geolocation", "no coordinates", "no latitude", "no longitude"],
+    )
+    def test_with_venue_without_coordinates(self, monkeypatch, geolocation):
+        """icalendar refuses a GEO value which is not a pair of floats, so a
+        venue without complete coordinates gets no GEO property at all.
+        """
+        venue = StubVenue(geolocation)
+        alsoProvides(venue, IStubGeolocatable)
+        resolve_to(monkeypatch, venue)
+        assert make_component(StubEvent("a-venue-uid")).geo is None
+
     def test_with_venue_not_geolocatable(self, monkeypatch):
         resolve_to(monkeypatch, StubVenue())
         assert make_component(StubEvent("a-venue-uid")).geo is None
