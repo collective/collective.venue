@@ -16,8 +16,16 @@ def unregister_resource(registry, resource):
 
 
 def upgrade_registry(context):
+    """Import the registry settings of the base profile.
+
+    Without the steps the registry step depends on: one of them is
+    ``typeinfo``, which would import the type definitions of the base profile
+    again and replace what a site changed on the Venue and Event types.
+    """
     setup = getToolByName(context, "portal_setup")
-    setup.runImportStepFromProfile(PROFILE_ID, "plone.app.registry")
+    setup.runImportStepFromProfile(
+        PROFILE_ID, "plone.app.registry", run_dependencies=False
+    )
 
 
 def upgrade_3_to_4(context):

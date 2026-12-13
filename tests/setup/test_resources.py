@@ -76,3 +76,26 @@ class TestUpgrade5to6:
         )
         assert bundle.stub_js_modules == []
         assert "plone.icon.contenttype/venue" in registry.records
+
+    def test_upgrade_keeps_type_definitions(self, portal):
+        # A site may have changed the types after the installation.
+        types = portal.portal_types
+        venue = types["Venue"]
+        venue_behaviors = (*venue.behaviors, "plone.excludefromnavigation")
+        venue.behaviors = venue_behaviors
+        venue.default_view = "view"
+        venue.view_methods = ("view",)
+        event = types["Event"]
+        event_behaviors = tuple(
+            name
+            for name in event.behaviors
+            if name != "collective.venue.behaviors.IOrganizer"
+        )
+        event.behaviors = event_behaviors
+
+        upgrades.upgrade_5_to_6(portal)
+
+        assert tuple(venue.behaviors) == venue_behaviors
+        assert venue.default_view == "view"
+        assert tuple(venue.view_methods) == ("view",)
+        assert tuple(event.behaviors) == event_behaviors
